@@ -6,6 +6,7 @@
 #include "GameplayEffect.h"
 #include "GameplayEffectExtension.h"
 #include "Net/UnrealNetwork.h"
+#include "Player/BHPlayerControllerBase.h"
 //#include "Player/BHPlayerController.h"
 
 UBasePlayerAttributeSet::UBasePlayerAttributeSet()
@@ -112,6 +113,14 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 	UAbilitySystemComponent* SourceASC = Context.GetOriginalInstigatorAbilitySystemComponent();
 	AActor* SourceActor = Context.GetEffectCauser();
 	AController* SourceController = nullptr;
+	
+	AActor* TargetActor = Data.Target.GetAvatarActor();
+	if (ABHPlayerControllerBase* PlayerController = Cast<ABHPlayerControllerBase>(SourceController))
+	{
+		FGameplayTagContainer AssetTags;
+		Data.EffectSpec.GetAllAssetTags(AssetTags);
+		PlayerController->ClientShowDamageNumber(LocalDamage, TargetActor);
+	}
 /*
 	if (SourceASC)
 	{
@@ -131,13 +140,7 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 			}
 		}
 	}
-	AActor* TargetActor = Data.Target.GetAvatarActor();
-	if (ABHPlayerController* PlayerController = Cast<ABHPlayerController>(SourceController))
-	{
-		FGameplayTagContainer AssetTags;
-		Data.EffectSpec.GetAllAssetTags(AssetTags);
-		PlayerController->ClientShowDamageNumber(LocalDamage, TargetActor, AssetTags.HasTagExact(BHTags::Damage_Critical), true);
-	}
+
 
 	if (GetHealth() <= 0.f)
 	{

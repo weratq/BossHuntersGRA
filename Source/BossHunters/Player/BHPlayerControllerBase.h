@@ -16,7 +16,12 @@ class BOSSHUNTERS_API ABHPlayerControllerBase : public APlayerController, public
 	GENERATED_BODY()
 	
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+	
+public:
+	UFUNCTION(BlueprintImplementableEvent)
+	void ClientShowDamageNumber(float Damage, AActor* AttachActor);
 
 protected:
 	virtual void OnPossess(APawn* aPawn) override;
+	
 };
