@@ -29,6 +29,7 @@ UBasePlayerAttributeSet::UBasePlayerAttributeSet()
 	InitMagicalDamageMax(0.f);
 	InitCriticalHitChance(0.05f);
 	InitCriticalHitDamage(1.5f);
+	InitDamageMultiplayer(1.f);
 
 	InitArmor(0.f);
 	InitBlockDamage(0.f);
@@ -96,11 +97,15 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 	{
 		return;
 	}
-
+	const FGameplayEffectContextHandle Context = Data.EffectSpec.GetContext();
+	UAbilitySystemComponent* SourceASC = Context.GetOriginalInstigatorAbilitySystemComponent();
 	// Damage is a meta attribute: consume it and apply the result to Health.
-	const float LocalDamage = FMath::Max(GetDamage(), 0.f);
+	float LocalDamage = FMath::Max(GetDamage(), 0.f);
 	SetDamage(0.f);
-
+    bool IsFound = false;
+	float Mul = SourceASC->GetGameplayAttributeValue(GetDamageMultiplayerAttribute(),IsFound);
+	
+	LocalDamage *= Mul;
 	const float OldHealth = GetHealth();
 	if (LocalDamage <= 0.f || OldHealth <= 0.f)
 	{
@@ -109,8 +114,7 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 
 	SetHealth(FMath::Clamp(OldHealth - LocalDamage, 0.f, GetMaxHealth()));
 
-	const FGameplayEffectContextHandle Context = Data.EffectSpec.GetContext();
-	UAbilitySystemComponent* SourceASC = Context.GetOriginalInstigatorAbilitySystemComponent();
+
 	AActor* SourceActor = Context.GetEffectCauser();
 	AController* SourceController = nullptr;
 
@@ -123,12 +127,6 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 			BHChar->Die();
 		}
 	}
-/*
-	if (GetHealth() <= 0.f)
-	{
-		OnDeath.Broadcast(SourceActor, TargetActor);
-	}
-*/
 	
 
 /*
@@ -327,5 +325,10 @@ void UBasePlayerAttributeSet::OnRep_MovementSpeed(const FGameplayAttributeData& 
 void UBasePlayerAttributeSet::OnRep_AttackRange(const FGameplayAttributeData& OldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UBasePlayerAttributeSet, AttackRange, OldValue);
+}
+
+void UBasePlayerAttributeSet::OnRep_DamageMultiplayer(const FGameplayAttributeData& OldValue)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UBasePlayerAttributeSet, DamageMultiplayer, OldValue);
 }
 

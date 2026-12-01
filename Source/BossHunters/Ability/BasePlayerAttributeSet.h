@@ -102,6 +102,11 @@ public:
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_CriticalHitDamage, Category = "Damage")
 	FGameplayAttributeData CriticalHitDamage;
 	ATTRIBUTE_ACCESSORS(UBasePlayerAttributeSet, CriticalHitDamage)
+	
+	
+	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_DamageMultiplayer, Category = "Damage")
+	FGameplayAttributeData DamageMultiplayer;
+	ATTRIBUTE_ACCESSORS(UBasePlayerAttributeSet, DamageMultiplayer)
 
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing = OnRep_Armor, Category = "Defense")
 	FGameplayAttributeData Armor;
@@ -226,4 +231,7 @@ protected:
 
 	UFUNCTION()
 	void OnRep_AttackRange(const FGameplayAttributeData& OldValue);
+	
+	UFUNCTION()
+	void OnRep_DamageMultiplayer(const FGameplayAttributeData& OldValue);
 };
