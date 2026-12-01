@@ -24,6 +24,11 @@ public:
 	
 	UPROPERTY(BlueprintReadWrite,EditAnywhere)
 	UBasePlayerAttributeSet* BasePlayerAttributeSet;
+
+protected:
+	virtual void BeginPlay() override;
+
+	FDelegateHandle MovementSpeedDeligateHandle;
 	
-	
+	virtual void MovementSpeedChanged(const FOnAttributeChangeData& Data);
 };

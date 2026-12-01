@@ -306,6 +306,10 @@ void UBasePlayerAttributeSet::OnRep_AttackSpeed(const FGameplayAttributeData& Ol
 void UBasePlayerAttributeSet::OnRep_MovementSpeed(const FGameplayAttributeData& OldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UBasePlayerAttributeSet, MovementSpeed, OldValue);
+	
+	AActor* Actor = GetOwningActor();
+	
+	UE_LOG(LogTemp, Warning, TEXT("Hello world"));
 }
 
 void UBasePlayerAttributeSet::OnRep_AttackRange(const FGameplayAttributeData& OldValue)
