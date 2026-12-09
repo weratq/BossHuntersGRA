@@ -79,3 +79,7 @@ void ABHPlayerCharacterBase::OnASCReadyOnOwningClient_Implementation()
 	
 }
 
+void ABHPlayerCharacterBase::Die_Implementation()
+{
+	
+}

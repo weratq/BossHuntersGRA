@@ -2,8 +2,6 @@
 
 
 #include "PlayerStateBase.h"
-#include "Player/PlayerStateBase.h"
-
 #include "AbilitySystemComponent.h"
 #include "BHPlayerCharacterBase.h"
 #include "Ability/BasePlayerAttributeSet.h"
@@ -38,4 +36,16 @@ void APlayerStateBase::MovementSpeedChanged(const FOnAttributeChangeData& Data)
 	}
 }
 
+
+
+void APlayerStateBase::OnRep_PlayerName()
+{
+	Super::OnRep_PlayerName();
+	OnPlayerNameDelegate.Broadcast();
+}
+
+void APlayerStateBase::SetNickName(FString NickName)
+{
+	SetPlayerName(NickName);
+}
 
