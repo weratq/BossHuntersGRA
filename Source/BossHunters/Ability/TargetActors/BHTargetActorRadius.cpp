@@ -31,6 +31,7 @@ void ABHTargetActorRadius::ConfirmTargetingAndContinue()
 	{
 		FVector Origin = GetActorLocation();
 		FGameplayAbilityTargetDataHandle Handle = MakeTargetData(PerformOverlap(Origin), Origin);
+		
 		TargetDataReadyDelegate.Broadcast(Handle);
 	}
 }
