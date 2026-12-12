@@ -325,7 +325,6 @@ void UBasePlayerAttributeSet::OnRep_MovementSpeed(const FGameplayAttributeData& 
 	
 	AActor* Actor = GetOwningActor();
 	
-	UE_LOG(LogTemp, Warning, TEXT("Hello world"));
 }
 
 void UBasePlayerAttributeSet::OnRep_AttackRange(const FGameplayAttributeData& OldValue)
