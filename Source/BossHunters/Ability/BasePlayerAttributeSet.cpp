@@ -110,7 +110,7 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 	SetHealth(FMath::Clamp(OldHealth - LocalDamage, 0.f, GetMaxHealth()));
 
 	const FGameplayEffectContextHandle Context = Data.EffectSpec.GetContext();
-	UAbilitySystemComponent* SourceASC = Context.GetOriginalInstigatorAbilitySystemComponent();
+	UAbilitySystemComponent* SourceASC = GetOwningAbilitySystemComponent();
 	AActor* SourceActor = Context.GetEffectCauser();
 	AController* SourceController = nullptr;
 
