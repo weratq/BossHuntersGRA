@@ -9,6 +9,7 @@
 UAsyncTaskListenStackChange* UAsyncTaskListenStackChange::ListenStackChange(UAbilitySystemComponent* OwnerASC,
                                                                             FActiveGameplayEffectHandle Handle)
 {
+	if (!IsValid(OwnerASC)){return nullptr;}
 	UAsyncTaskListenStackChange* Result = NewObject<UAsyncTaskListenStackChange>();
 	
 	Result->ASC = OwnerASC;
@@ -51,5 +52,10 @@ void UAsyncTaskListenStackChange::OnTimeChange(FActiveGameplayEffectHandle InHan
 void UAsyncTaskListenStackChange::OnEffectRemove(const FGameplayEffectRemovalInfo& InInfo)
 {
 	OnGameplayEffectRemove.Broadcast();
+	SetReadyToDestroy();
+}
+
+void UAsyncTaskListenStackChange::EndTask()
+{
 	SetReadyToDestroy();
 }

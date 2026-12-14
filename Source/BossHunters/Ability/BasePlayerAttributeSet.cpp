@@ -6,6 +6,7 @@
 #include "GameplayEffect.h"
 #include "GameplayEffectExtension.h"
 #include "Net/UnrealNetwork.h"
+#include "Player/BHPlayerCharacterBase.h"
 //#include "Player/BHPlayerController.h"
 
 UBasePlayerAttributeSet::UBasePlayerAttributeSet()
@@ -109,9 +110,27 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 	SetHealth(FMath::Clamp(OldHealth - LocalDamage, 0.f, GetMaxHealth()));
 
 	const FGameplayEffectContextHandle Context = Data.EffectSpec.GetContext();
-	UAbilitySystemComponent* SourceASC = Context.GetOriginalInstigatorAbilitySystemComponent();
+	UAbilitySystemComponent* SourceASC = GetOwningAbilitySystemComponent();
 	AActor* SourceActor = Context.GetEffectCauser();
 	AController* SourceController = nullptr;
+
+	if (GetHealth() <= 0.f)
+	{
+		SourceActor = SourceASC->GetAvatarActor();
+		ABHPlayerCharacterBase* BHChar = Cast<ABHPlayerCharacterBase>(SourceActor);
+		if (IsValid(BHChar))
+		{
+			BHChar->Die();
+		}
+	}
+/*
+	if (GetHealth() <= 0.f)
+	{
+		OnDeath.Broadcast(SourceActor, TargetActor);
+	}
+*/
+	
+
 /*
 	if (SourceASC)
 	{
@@ -139,10 +158,7 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 		PlayerController->ClientShowDamageNumber(LocalDamage, TargetActor, AssetTags.HasTagExact(BHTags::Damage_Critical), true);
 	}
 
-	if (GetHealth() <= 0.f)
-	{
-		OnDeath.Broadcast(SourceActor, TargetActor);
-	}
+
 */	
 }
 
@@ -306,6 +322,9 @@ void UBasePlayerAttributeSet::OnRep_AttackSpeed(const FGameplayAttributeData& Ol
 void UBasePlayerAttributeSet::OnRep_MovementSpeed(const FGameplayAttributeData& OldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UBasePlayerAttributeSet, MovementSpeed, OldValue);
+	
+	AActor* Actor = GetOwningActor();
+	
 }
 
 void UBasePlayerAttributeSet::OnRep_AttackRange(const FGameplayAttributeData& OldValue)
