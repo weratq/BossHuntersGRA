@@ -34,7 +34,7 @@ struct FUIEffectListenData
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FUIEffectAppliedDelegate, FUIEffectListenData, Data);
 
-UCLASS()
+UCLASS(BlueprintType, meta = (ExposedAsyncProxy = AsyncTask))
 class BOSSHUNTERS_API UAsyncTaskListenEffectsApplied : public UBlueprintAsyncActionBase
 {
 	GENERATED_BODY()

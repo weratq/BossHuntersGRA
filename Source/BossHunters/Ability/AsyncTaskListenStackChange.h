@@ -15,7 +15,7 @@ class UAbilitySystemComponent;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FGameplayEffectStackChange, int, NewStackCount, float, NewDuration);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FGameplayEffectRemove);
 
-UCLASS()
+UCLASS(BlueprintType, meta = (ExposedAsyncProxy = AsyncTask))
 class BOSSHUNTERS_API UAsyncTaskListenStackChange : public UBlueprintAsyncActionBase
 {
 	GENERATED_BODY()
@@ -42,6 +42,9 @@ public:
 	
 	UFUNCTION()
 	void OnEffectRemove(const FGameplayEffectRemovalInfo& InInfo);
+	
+	UFUNCTION(BlueprintCallable)
+	void EndTask();
 	
 	
 	

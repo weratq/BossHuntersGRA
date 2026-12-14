@@ -54,3 +54,8 @@ void UAsyncTaskListenStackChange::OnEffectRemove(const FGameplayEffectRemovalInf
 	OnGameplayEffectRemove.Broadcast();
 	SetReadyToDestroy();
 }
+
+void UAsyncTaskListenStackChange::EndTask()
+{
+	SetReadyToDestroy();
+}

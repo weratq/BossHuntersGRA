@@ -113,14 +113,13 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 	}
 
 	SetHealth(FMath::Clamp(OldHealth - LocalDamage, 0.f, GetMaxHealth()));
-
-
+	
 	AActor* SourceActor = Context.GetEffectCauser();
 	AController* SourceController = nullptr;
 
 	if (GetHealth() <= 0.f)
 	{
-		SourceActor = SourceASC->GetAvatarActor();
+		SourceActor = GetOwningAbilitySystemComponent()->GetAvatarActor();
 		ABHPlayerCharacterBase* BHChar = Cast<ABHPlayerCharacterBase>(SourceActor);
 		if (IsValid(BHChar))
 		{
@@ -320,6 +319,9 @@ void UBasePlayerAttributeSet::OnRep_AttackSpeed(const FGameplayAttributeData& Ol
 void UBasePlayerAttributeSet::OnRep_MovementSpeed(const FGameplayAttributeData& OldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UBasePlayerAttributeSet, MovementSpeed, OldValue);
+	
+	AActor* Actor = GetOwningActor();
+	
 }
 
 void UBasePlayerAttributeSet::OnRep_AttackRange(const FGameplayAttributeData& OldValue)
