@@ -21,6 +21,7 @@ UE5 Client → GET /servers/status ← Returns list with IPs & player counts
 ## 🚀 Быстрый старт
 
 ### Требования
+
 - Docker
 - Docker Compose
 
@@ -40,6 +41,7 @@ Backend будет доступен на: `http://localhost:8000`
 **Endpoint**: `POST /servers/register`
 
 **Request**:
+
 ```json
 {
   "server_id": "server-1",
@@ -51,6 +53,7 @@ Backend будет доступен на: `http://localhost:8000`
 ```
 
 **Response**:
+
 ```json
 {
   "status": "registered",
@@ -64,6 +67,7 @@ Backend будет доступен на: `http://localhost:8000`
 **Endpoint**: `GET /servers/status`
 
 **Response**:
+
 ```json
 {
   "servers": [
@@ -100,6 +104,7 @@ Backend будет доступен на: `http://localhost:8000`
 **Endpoint**: `GET /health`
 
 **Response**:
+
 ```json
 {
   "status": "healthy",
@@ -113,11 +118,13 @@ Backend будет доступен на: `http://localhost:8000`
 ### Backend
 
 Переменные окружения в `docker-compose.yml`:
+
 - `PYTHONUNBUFFERED=1` - вывод логов без буферизации
 
 ### Game Servers
 
 Переменные окружения для каждого эмулятора:
+
 - `BACKEND_URL` - URL backend'а (например: `http://backend:8000`)
 - `SERVER_IP` - IP адрес сервера в сети Docker
 - `SERVER_PORT` - Port сервера
@@ -127,11 +134,11 @@ Backend будет доступен на: `http://localhost:8000`
 
 ## 📊 Особенности
 
-✅ **In-Memory хранилище** - быстрое, подходит для matchmaking  
-✅ **Автоматическое отключение offline серверов** - если не обновили за 30 сек  
-✅ **Сортировка по player count** - клиент получит серверы отсортированные по загруженности  
-✅ **Docker Compose** - готово к запуску в один команде  
-✅ **Эмуляторы серверов** - для тестирования без реальных UE5 серверов  
+✅ **In-Memory хранилище** - быстрое, подходит для matchmaking
+✅ **Автоматическое отключение offline серверов** - если не обновили за 30 сек
+✅ **Сортировка по player count** - клиент получит серверы отсортированные по загруженности
+✅ **Docker Compose** - готово к запуску в один команде
+✅ **Эмуляторы серверов** - для тестирования без реальных UE5 серверов
 
 ## 🔧 Для реальных UE5 серверов
 
@@ -143,11 +150,11 @@ void SendServerStatus()
 {
     FHttpModule& HttpModule = FHttpModule::Get();
     TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = HttpModule.CreateRequest();
-    
+  
     Request->SetURL(TEXT("http://backend:8000/servers/register"));
     Request->SetVerb(TEXT("POST"));
     Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
-    
+  
     FString JsonPayload = TEXT(R"({
         "server_id": "server-1",
         "ip": "172.20.0.3",
@@ -155,7 +162,7 @@ void SendServerStatus()
         "player_count": 24,
         "max_players": 100
     })");
-    
+  
     Request->SetContentAsString(JsonPayload);
     Request->ProcessRequest();
 }
@@ -209,6 +216,7 @@ docker-compose logs -f game-server-1
 ## ⚙️ Параметры сервера
 
 Текущие таймауты в `backend/app.py`:
+
 - **SERVER_TIMEOUT_SECONDS = 30** - сервер считается offline, если не обновил статус за 30 секунд
 
 Эмуляторы отправляют статус каждые 5 секунд (настраивается через `UPDATE_INTERVAL`).
