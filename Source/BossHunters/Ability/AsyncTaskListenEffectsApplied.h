@@ -25,16 +25,16 @@ struct FUIEffectListenData
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	FGameplayTag Tag;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
-	int StackCount;
+	int StackCount = 0;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
-	float Duration;
+	float Duration = 0.f;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	FActiveGameplayEffectHandle GameplayEffectHandle;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FUIEffectAppliedDelegate, FUIEffectListenData, Data);
 
-UCLASS()
+UCLASS(BlueprintType, meta = (ExposedAsyncProxy = AsyncTask))
 class BOSSHUNTERS_API UAsyncTaskListenEffectsApplied : public UBlueprintAsyncActionBase
 {
 	GENERATED_BODY()

@@ -6,7 +6,7 @@
 #include "GameplayEffect.h"
 #include "GameplayEffectExtension.h"
 #include "Net/UnrealNetwork.h"
-#include "Player/BHPlayerControllerBase.h"
+#include "Player/BHPlayerCharacterBase.h"
 //#include "Player/BHPlayerController.h"
 
 UBasePlayerAttributeSet::UBasePlayerAttributeSet()
@@ -29,6 +29,7 @@ UBasePlayerAttributeSet::UBasePlayerAttributeSet()
 	InitMagicalDamageMax(0.f);
 	InitCriticalHitChance(0.05f);
 	InitCriticalHitDamage(1.5f);
+	InitDamageMultiplayer(1.f);
 
 	InitArmor(0.f);
 	InitBlockDamage(0.f);
@@ -96,11 +97,15 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 	{
 		return;
 	}
-
+	const FGameplayEffectContextHandle Context = Data.EffectSpec.GetContext();
+	UAbilitySystemComponent* SourceASC = Context.GetOriginalInstigatorAbilitySystemComponent();
 	// Damage is a meta attribute: consume it and apply the result to Health.
-	const float LocalDamage = FMath::Max(GetDamage(), 0.f);
+	float LocalDamage = FMath::Max(GetDamage(), 0.f);
 	SetDamage(0.f);
-
+    bool IsFound = false;
+	float Mul = SourceASC->GetGameplayAttributeValue(GetDamageMultiplayerAttribute(),IsFound);
+	
+	LocalDamage *= Mul;
 	const float OldHealth = GetHealth();
 	if (LocalDamage <= 0.f || OldHealth <= 0.f)
 	{
@@ -108,19 +113,21 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 	}
 
 	SetHealth(FMath::Clamp(OldHealth - LocalDamage, 0.f, GetMaxHealth()));
-
-	const FGameplayEffectContextHandle Context = Data.EffectSpec.GetContext();
-	UAbilitySystemComponent* SourceASC = Context.GetOriginalInstigatorAbilitySystemComponent();
+	
 	AActor* SourceActor = Context.GetEffectCauser();
 	AController* SourceController = nullptr;
-	
-	AActor* TargetActor = Data.Target.GetAvatarActor();
-	if (ABHPlayerControllerBase* PlayerController = Cast<ABHPlayerControllerBase>(SourceController))
+
+	if (GetHealth() <= 0.f)
 	{
-		FGameplayTagContainer AssetTags;
-		Data.EffectSpec.GetAllAssetTags(AssetTags);
-		PlayerController->ClientShowDamageNumber(LocalDamage, TargetActor);
+		SourceActor = GetOwningAbilitySystemComponent()->GetAvatarActor();
+		ABHPlayerCharacterBase* BHChar = Cast<ABHPlayerCharacterBase>(SourceActor);
+		if (IsValid(BHChar))
+		{
+			BHChar->Die();
+		}
 	}
+	
+
 /*
 	if (SourceASC)
 	{
@@ -140,12 +147,15 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 			}
 		}
 	}
-
-
-	if (GetHealth() <= 0.f)
+	AActor* TargetActor = Data.Target.GetAvatarActor();
+	if (ABHPlayerController* PlayerController = Cast<ABHPlayerController>(SourceController))
 	{
-		OnDeath.Broadcast(SourceActor, TargetActor);
+		FGameplayTagContainer AssetTags;
+		Data.EffectSpec.GetAllAssetTags(AssetTags);
+		PlayerController->ClientShowDamageNumber(LocalDamage, TargetActor, AssetTags.HasTagExact(BHTags::Damage_Critical), true);
 	}
+
+
 */	
 }
 
@@ -309,10 +319,18 @@ void UBasePlayerAttributeSet::OnRep_AttackSpeed(const FGameplayAttributeData& Ol
 void UBasePlayerAttributeSet::OnRep_MovementSpeed(const FGameplayAttributeData& OldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UBasePlayerAttributeSet, MovementSpeed, OldValue);
+	
+	AActor* Actor = GetOwningActor();
+	
 }
 
 void UBasePlayerAttributeSet::OnRep_AttackRange(const FGameplayAttributeData& OldValue)
 {
 	GAMEPLAYATTRIBUTE_REPNOTIFY(UBasePlayerAttributeSet, AttackRange, OldValue);
+}
+
+void UBasePlayerAttributeSet::OnRep_DamageMultiplayer(const FGameplayAttributeData& OldValue)
+{
+	GAMEPLAYATTRIBUTE_REPNOTIFY(UBasePlayerAttributeSet, DamageMultiplayer, OldValue);
 }
 
