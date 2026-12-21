@@ -10,7 +10,8 @@ public class BossHunters : ModuleRules
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "GameplayAbilities", "GameplayTags", "GameplayTasks", "HTTP", "Json" });
 
-		PrivateDependencyModuleNames.AddRange(new string[] {  });
+		PublicDependencyModuleNames.Add("UMG");
+		PrivateDependencyModuleNames.AddRange(new string[] { "EnhancedInput", "Niagara", "SlateCore" });
 
 		PublicIncludePaths.AddRange(new string[] {"BossHunters"});
 		// Uncomment if you are using Slate UI

@@ -2,6 +2,7 @@
 #include "Ability/BasePlayerAttributeSet.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
+#include "Camera/CameraComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
@@ -17,6 +18,9 @@ namespace Hunter
     UE_DEFINE_GAMEPLAY_TAG_STATIC(MarkCD, "Class.Hunter.Cooldown.Mark");
     UE_DEFINE_GAMEPLAY_TAG_STATIC(BindingCD, "Class.Hunter.Cooldown.Binding");
     UE_DEFINE_GAMEPLAY_TAG_STATIC(RiftCD, "Class.Hunter.Cooldown.Rift");
+    UE_DEFINE_GAMEPLAY_TAG_STATIC(ResonanceCD, "Class.Hunter.Cooldown.Resonance");
+    UE_DEFINE_GAMEPLAY_TAG_STATIC(Resonating, "Class.Hunter.Resonating");
+    constexpr float ResonanceSeconds = 6.f;
     UE_DEFINE_GAMEPLAY_TAG_STATIC(GlobalCD, "Class.Hunter.Cooldown.Global");
     UE_DEFINE_GAMEPLAY_TAG_STATIC(Mark, "Class.Hunter.Mark");
     UE_DEFINE_GAMEPLAY_TAG_STATIC(Slow, "Class.Hunter.Slow");
@@ -38,9 +42,10 @@ namespace Hunter
             {UHunterRuneBolt::StaticClass(), FGameplayTagContainer(BoltCD), 0, .75f, 3500, 3000, 11, 0, 5},
             {UHunterMagicMark::StaticClass(), FGameplayTagContainer(MarkCD), 20, 10, 3200, 3000, 0, 8, 0},
             {UHunterBindingShot::StaticClass(), FGameplayTagContainer(BindingCD), 25, 9, 3000, 2800, 12, 0, 0},
-            {UHunterRiftArrow::StaticClass(), FGameplayTagContainer(RiftCD), 50, 35, 4000, 4000, 16, 14, 10}
+            {UHunterRiftArrow::StaticClass(), FGameplayTagContainer(RiftCD), 50, 35, 4000, 4000, 16, 14, 10},
+            {UHunterResonance::StaticClass(), FGameplayTagContainer(ResonanceCD), 20, 15, 0, 0, 0, 0, 0}
         };
-        return Shots[FMath::Min<int32>(static_cast<uint8>(Type), 3)];
+        return Shots[FMath::Min<int32>(static_cast<uint8>(Type), 4)];
     }
 
     using FStats = UBasePlayerAttributeSet;
@@ -198,7 +203,7 @@ void UHunterCombatComponent::UpdateBinding()
     if (!System) return;
     BoundASC = System;
     for (EHunterShot Type : {EHunterShot::RuneBolt, EHunterShot::MagicMark,
-        EHunterShot::BindingShot, EHunterShot::RiftArrow})
+        EHunterShot::BindingShot, EHunterShot::RiftArrow, EHunterShot::Resonance})
     {
         Granted.Add(System->GiveAbility(FGameplayAbilitySpec(Hunter::Get(Type).Ability, 1, INDEX_NONE, this)));
     }
@@ -309,21 +314,43 @@ void UHunterAbility::ActivateAbility(FGameplayAbilitySpecHandle Handle, const FG
 {
     auto* Pawn = Cast<ACharacter>(Info->AvatarActor.Get());
     auto* Combat = Pawn ? Pawn->FindComponentByClass<UHunterCombatComponent>() : nullptr;
-    if (!Combat || !Pawn->HasAuthority() || !Pawn->GetController() || !Combat->ProjectileClass ||
+    if (!Combat || !Pawn->HasAuthority() || !Pawn->GetController() || (Shot != EHunterShot::Resonance && !Combat->ProjectileClass) ||
         GetSourceObject(Handle, Info) != Combat)
     {
         EndAbility(Handle, Info, Activation, true, true);
         return;
     }
     
+    if (Shot == EHunterShot::Resonance)
+    {
+        const bool bCommitted = CommitAbility(Handle, Info, Activation);
+        if (bCommitted)
+        {
+            auto* System = Info->AbilitySystemComponent.Get();
+            Hunter::Apply<UHunterCooldownEffect>(System, System, Hunter::ResonanceSeconds,
+                FGameplayTagContainer(Hunter::Resonating));
+        }
+        EndAbility(Handle, Info, Activation, true, !bCommitted);
+        return;
+    }
+
     const FVector Eye = Pawn->GetPawnViewLocation();
     const FRotator Aim = Pawn->GetController()->GetControlRotation();
     const FVector Forward = Aim.Vector();
-    FVector Goal = Eye + Forward * Hunter::Get(Shot).Range;
+    FVector Sight = Eye;
+    if (const auto* Camera = Pawn->FindComponentByClass<UCameraComponent>())
+    {
+        const FVector Offset = Camera->GetComponentLocation() - Eye;
+        Sight += FVector::VectorPlaneProject(Offset, Forward);
+    }
+    FVector Goal = Sight + Forward * Hunter::Get(Shot).Range;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(HunterAim), false, Pawn);
     UWorld* World = Pawn->GetWorld();
     FHitResult Hit;
-    if (World->LineTraceSingleByChannel(Hit, Eye, Goal, ECC_Visibility, Params))
+    if (World->LineTraceSingleByChannel(Hit, Sight, Goal, ECC_Visibility, Params))
+        Goal = Hit.ImpactPoint;
+        
+    if (World->LineTraceSingleByObjectType(Hit, Sight, Goal, FCollisionObjectQueryParams(ECC_Pawn), Params))
         Goal = Hit.ImpactPoint;
     FVector Start = Eye + Forward * 55 + FRotationMatrix(Aim).GetUnitAxis(EAxis::Y) * 18 - FVector(0,0,15);
     if (FVector::DotProduct(Goal - Start, Forward) <= 0 ||
@@ -428,8 +455,9 @@ void AHunterProjectile::Impact(const FHitResult& Hit)
     if (auto* To = TargetSystem(Primary))
     {
         const auto& Data = Hunter::Get(Shot);
+        const bool bEligible = Shot == EHunterShot::RiftArrow || From->HasMatchingGameplayTag(Hunter::Resonating);
         const float Magic = Data.MagicDamage +
-            (Data.MarkBonus > 0 && Hunter::OwnMark(From, To) ? Data.MarkBonus : 0.f);
+            (bEligible && Data.MarkBonus > 0 && Hunter::OwnMark(From, To) ? Data.MarkBonus : 0.f);
         Hunter::Apply<UHunterDamageEffect>(From, To, Data.PhysicalDamage + Magic, {}, Data.PhysicalDamage, Magic);
         if (TargetSystem(Primary))
         {
@@ -525,18 +553,22 @@ bool FHunterCombatTest::RunTest(const FString& Parameters)
         Shoot(EHunterShot::MagicMark);
         TestTrue(TEXT("Mark projectile hit"), Hunter::OwnMark(A, B));
         Shoot(EHunterShot::RuneBolt);
-        TestEqual(TEXT("Marked bolt includes resonance"), Other->GetHealth(), 76.f);
+        TestEqual(TEXT("Mark alone grants no bolt bonus"), Other->GetHealth(), 81.f);
+        Hunter::Apply<UHunterCooldownEffect>(A, A, Hunter::ResonanceSeconds, FGameplayTagContainer(Hunter::Resonating));
+        Shoot(EHunterShot::RuneBolt);
+        TestEqual(TEXT("Active resonance adds five damage"), Other->GetHealth(), 65.f);
+        A->RemoveActiveEffectsWithGrantedTags(FGameplayTagContainer(Hunter::Resonating));
         Shoot(EHunterShot::BindingShot);
         TestEqual(TEXT("Binding projectile slows"), Other->GetMovementSpeed(), 420.f, .01f);
         Shoot(EHunterShot::RiftArrow);
-        TestEqual(TEXT("Primary receives no splash"), Other->GetHealth(), 24.f);
+        TestEqual(TEXT("Primary receives no splash"), Other->GetHealth(), 13.f);
         
         auto* Pawn = A->GetAvatarActor();
         const auto External = A->GiveAbility(FGameplayAbilitySpec(UHunterRuneBolt::StaticClass(), 1, INDEX_NONE, Pawn));
         auto* Combat = NewObject<UHunterCombatComponent>(Pawn);
         Combat->RegisterComponent();
         Pawn->DispatchBeginPlay();
-        TestEqual(TEXT("Component grants exactly four abilities"), A->GetActivatableAbilities().Num(), 5);
+        TestEqual(TEXT("Component grants exactly five abilities"), A->GetActivatableAbilities().Num(), 6);
         Combat->DestroyComponent();
         TestEqual(TEXT("Only external grant remains"), A->GetActivatableAbilities().Num(), 1);
         TestNotNull(TEXT("External handle preserved"), A->FindAbilitySpecFromHandle(External));

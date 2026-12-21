@@ -9,7 +9,7 @@
 UENUM(BlueprintType)
 enum class EHunterShot : uint8
 {
-    RuneBolt, MagicMark, BindingShot, RiftArrow
+    RuneBolt, MagicMark, BindingShot, RiftArrow, Resonance
 };
 
 UCLASS()
@@ -91,6 +91,14 @@ class BOSSHUNTERS_API UHunterBindingShot : public UHunterAbility
     GENERATED_BODY()
 public:
     UHunterBindingShot() { Shot = EHunterShot::BindingShot; }
+};
+
+UCLASS()
+class BOSSHUNTERS_API UHunterResonance : public UHunterAbility
+{
+    GENERATED_BODY()
+public:
+    UHunterResonance() { Shot = EHunterShot::Resonance; }
 };
 
 UCLASS()
