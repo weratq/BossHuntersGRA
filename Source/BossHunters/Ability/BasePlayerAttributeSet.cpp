@@ -102,10 +102,16 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 	// Damage is a meta attribute: consume it and apply the result to Health.
 	float LocalDamage = FMath::Max(GetDamage(), 0.f);
 	SetDamage(0.f);
-    bool IsFound = false;
-	float Mul = SourceASC->GetGameplayAttributeValue(GetDamageMultiplayerAttribute(),IsFound);
-	
-	LocalDamage *= Mul;
+	// Environmental damage can have no instigator or no player attributes.
+	if (IsValid(SourceASC))
+	{
+		bool bFound = false;
+		const float Multiplier = SourceASC->GetGameplayAttributeValue(GetDamageMultiplayerAttribute(), bFound);
+		if (bFound)
+		{
+			LocalDamage *= Multiplier;
+		}
+	}
 	const float OldHealth = GetHealth();
 	if (LocalDamage <= 0.f || OldHealth <= 0.f)
 	{
@@ -194,6 +200,7 @@ void UBasePlayerAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 	DOREPLIFETIME_CONDITION_NOTIFY(UBasePlayerAttributeSet, AttackSpeed, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UBasePlayerAttributeSet, MovementSpeed, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UBasePlayerAttributeSet, AttackRange, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UBasePlayerAttributeSet, DamageMultiplayer, COND_None, REPNOTIFY_Always);
 }
 
 void UBasePlayerAttributeSet::OnRep_Health(const FGameplayAttributeData& OldValue)
