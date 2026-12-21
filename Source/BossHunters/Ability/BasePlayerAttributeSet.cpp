@@ -102,10 +102,16 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 	// Damage is a meta attribute: consume it and apply the result to Health.
 	float LocalDamage = FMath::Max(GetDamage(), 0.f);
 	SetDamage(0.f);
-    bool IsFound = false;
-	float Mul = SourceASC->GetGameplayAttributeValue(GetDamageMultiplayerAttribute(),IsFound);
-	
-	LocalDamage *= Mul;
+	// Periodic damage can outlive its instigator after logout.
+	if (IsValid(SourceASC))
+	{
+		bool bFound = false;
+		const float Multiplier = SourceASC->GetGameplayAttributeValue(GetDamageMultiplayerAttribute(), bFound);
+		if (bFound)
+		{
+			LocalDamage *= Multiplier;
+		}
+	}
 	const float OldHealth = GetHealth();
 	if (LocalDamage <= 0.f || OldHealth <= 0.f)
 	{
