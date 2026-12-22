@@ -19,4 +19,9 @@ class BOSSHUNTERS_API ABHPlayerControllerBase : public APlayerController, public
 
 protected:
 	virtual void OnPossess(APawn* aPawn) override;
+	
+public:
+	
+	UFUNCTION(Client, Unreliable)
+	void ClientShowDamageNumber(float LocalDamage, AActor* TargetActor);
 };

@@ -45,5 +45,6 @@ public:
 	UFUNCTION(BlueprintNativeEvent)
 	void Die();
 	
-	
+	UFUNCTION(BlueprintNativeEvent)
+	void ShowDamageNumber(float Damage);
 };
