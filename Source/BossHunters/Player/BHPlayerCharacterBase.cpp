@@ -74,6 +74,11 @@ void ABHPlayerCharacterBase::OnPlayerStateChanged(APlayerState* NewPlayerState, 
 	
 }
 
+void ABHPlayerCharacterBase::ShowDamageNumber_Implementation(float Damage)
+{
+	
+}
+
 void ABHPlayerCharacterBase::OnASCReadyOnOwningClient_Implementation()
 {
 	
@@ -83,3 +88,4 @@ void ABHPlayerCharacterBase::Die_Implementation()
 {
 	
 }
+

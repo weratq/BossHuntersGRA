@@ -3,6 +3,7 @@
 
 #include "BHPlayerControllerBase.h"
 
+#include "BHPlayerCharacterBase.h"
 #include "PlayerStateBase.h"
 
 UAbilitySystemComponent* ABHPlayerControllerBase::GetAbilitySystemComponent() const
@@ -25,4 +26,10 @@ void ABHPlayerControllerBase::OnPossess(APawn* aPawn)
 		AbilitySystemComponent->SetAvatarActor(aPawn);
 		AbilitySystemComponent->RefreshAbilityActorInfo();
 	}
+}
+
+void ABHPlayerControllerBase::ClientShowDamageNumber_Implementation(float LocalDamage, AActor* TargetActor)
+{
+	ABHPlayerCharacterBase* BHChar = Cast<ABHPlayerCharacterBase>(TargetActor);
+	BHChar->ShowDamageNumber(LocalDamage);
 }

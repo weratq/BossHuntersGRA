@@ -7,7 +7,9 @@
 #include "GameplayEffectExtension.h"
 #include "Net/UnrealNetwork.h"
 #include "Player/BHPlayerCharacterBase.h"
+#include "Player/BHPlayerControllerBase.h"
 //#include "Player/BHPlayerController.h"
+
 
 UBasePlayerAttributeSet::UBasePlayerAttributeSet()
 {
@@ -127,8 +129,6 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 		}
 	}
 	
-
-/*
 	if (SourceASC)
 	{
 		if (!SourceActor)
@@ -148,15 +148,30 @@ void UBasePlayerAttributeSet::PostGameplayEffectExecute(const FGameplayEffectMod
 		}
 	}
 	AActor* TargetActor = Data.Target.GetAvatarActor();
-	if (ABHPlayerController* PlayerController = Cast<ABHPlayerController>(SourceController))
+	if (ABHPlayerControllerBase* PlayerController = Cast<ABHPlayerControllerBase>(SourceController))
 	{
 		FGameplayTagContainer AssetTags;
 		Data.EffectSpec.GetAllAssetTags(AssetTags);
-		PlayerController->ClientShowDamageNumber(LocalDamage, TargetActor, AssetTags.HasTagExact(BHTags::Damage_Critical), true);
 	}
+	
+	//
+	
+	UAbilitySystemComponent* TestASC = Context.GetInstigatorAbilitySystemComponent();
+	
+	AActor* TestActor = TestASC->GetAvatarActor();
+	
+	AController* TestController = Cast<APawn>(TestActor)->Controller;
+	
+	
+	if (IsValid(TestController))
+	{
+		if (ABHPlayerControllerBase* PlayerController = Cast<ABHPlayerControllerBase>(TestController))
+        {
+        	PlayerController->ClientShowDamageNumber(LocalDamage, TargetActor);
+        }
+	}
+	
 
-
-*/	
 }
 
 bool UBasePlayerAttributeSet::IsAlive() const
